@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Controle de Estoque</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #ccffcc; /* fundo verde claro */
+      color: black; /* texto preto */
+    }
+
+    .container {
+      background-color: rgba(255, 255, 255, 0.95);
+      padding: 30px;
+      margin: 30px auto;
+      max-width: 1000px;
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+
+    th, td {
+      padding: 8px;
+      text-align: center;
+    }
+
+    input, button {
+      padding: 6px;
+      margin: 5px;
+      background-color: #eee;
+      color: black;
+      border: 1px solid #aaa;
+    }
+
+    label {
+      display: inline-block;
+      margin: 5px 10px 5px 0;
+    }
+
+    #form-editar {
+      display: none;
+      margin-top: 30px;
+      border-top: 2px solid #ccc;
+      padding-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="https://via.placeholder.com/1200x300?text=Controle+de+Estoque" alt="Capa do Aplicativo">
+
+    <h1>Controle de Estoque</h1>
+
+    <label>Produto: <input type="text" id="produto" /></label>
+    <label>Quantidade: <input type="number" id="quantidade" /></label>
+    <label>Preço: <input type="number" id="preco" step="0.01" /></label>
+    <label>Nome do Responsável: <input type="text" id="responsavel" /></label>
+    <button onclick="adicionarProduto()">Adicionar</button>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Produto</th>
+          <th>Quantidade</th>
+          <th>Preço Unitário</th>
+          <th>Total</th>
+          <th>Responsável</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaEstoque">
+        <!-- Produtos vão aparecer aqui -->
+      </tbody>
+    </table>
+
+    <!-- Formulário de edição -->
+    <div id="form-editar">
+      <h2>Editar Produto</h2>
+      <label>Produto: <input type="text" id="editar-produto" /></label>
+      <label>Quantidade: <input type="number" id="editar-quantidade" /></label>
+      <label>Preço: <input type="number" id="editar-preco" step="0.01" /></label>
+      <label>Nome do Responsável: <input type="text" id="editar-responsavel" /></label>
+      <button onclick="salvarEdicao()">Salvar</button>
+      <button onclick="cancelarEdicao()">Cancelar</button>
+    </div>
+  </div>
+
+  <script>
+    let estoque = [];
+    let indiceEditando = -1;
+
+    window.onload = () => {
+      const dadosSalvos = localStorage.getItem("estoque");
+      if (dadosSalvos) {
+        estoque = JSON.parse(dadosSalvos);
+        atualizarTabela();
+      }
+    };
+
+    function salvarNoLocalStorage() {
+      localStorage.setItem("estoque", JSON.stringify(estoque));
+    }
+
+    function adicionarProduto() {
+      const produto = document.getElementById("produto").value.trim().toLowerCase();
+      const quantidade = parseInt(document.getElementById("quantidade").value);
+      const preco = parseFloat(document.getElementById("preco").value);
+      const responsavel = document.getElementById("responsavel").value.trim();
+
+      if (!produto || isNaN(quantidade) || isNaN(preco) || !responsavel) {
+        alert("Preencha todos os campos corretamente.");
+        return;
+      }
+
+      estoque.push({ produto, quantidade, preco, responsavel });
+      salvarNoLocalStorage();
+      atualizarTabela();
+
+      // Limpar campos
+      document.getElementById("produto").value = '';
+      document.getElementById("quantidade").value = '';
+      document.getElementById("preco").value = '';
+      document.getElementById("responsavel").value = '';
+    }
+
+    function removerProduto(index) {
+      if (confirm("Tem certeza que deseja remover este item?")) {
+        estoque.splice(index, 1);
+        salvarNoLocalStorage();
+        atualizarTabela();
+      }
+    }
+
+    function editarProduto(index) {
+      indiceEditando = index;
+      const item = estoque[index];
+
+      document.getElementById("editar-produto").value = item.produto;
+      document.getElementById("editar-quantidade").value = item.quantidade;
+      document.getElementById("editar-preco").value = item.preco;
+      document.getElementById("editar-responsavel").value = item.responsavel;
+
+      document.getElementById("form-editar").style.display = "block";
+    }
+
+    function cancelarEdicao() {
+      indiceEditando = -1;
+      document.getElementById("form-editar").style.display = "none";
+    }
+
+    function salvarEdicao() {
+      const novoProduto = document.getElementById("editar-produto").value.trim().toLowerCase();
+      const novaQuantidade = parseInt(document.getElementById("editar-quantidade").value);
+      const novoPreco = parseFloat(document.getElementById("editar-preco").value);
+      const novoResponsavel = document.getElementById("editar-responsavel").value.trim();
+
+      if (!novoProduto || isNaN(novaQuantidade) || isNaN(novoPreco) || !novoResponsavel) {
+        alert("Preencha todos os campos corretamente.");
+        return;
+      }
+
+      estoque[indiceEditando] = {
+        produto: novoProduto,
+        quantidade: novaQuantidade,
+        preco: novoPreco,
+        responsavel: novoResponsavel
+      };
+
+      salvarNoLocalStorage();
+      atualizarTabela();
+      cancelarEdicao();
+    }
+
+    function atualizarTabela() {
+      const tabela = document.getElementById("tabelaEstoque");
+      tabela.innerHTML = "";
+
+      estoque.forEach((item, index) => {
+        const row = `
+          <tr>
+            <td>${item.produto.charAt(0).toUpperCase() + item.produto.slice(1)}</td>
+            <td>${item.quantidade}</td>
+            <td>R$ ${item.preco.toFixed(2)}</td>
+            <td>R$ ${(item.preco * item.quantidade).toFixed(2)}</td>
+            <td>${item.responsavel}</td>
+            <td>
+              <button onclick="editarProduto(${index})">Editar</button>
+              <button onclick="removerProduto(${index})">Remover</button>
+            </td>
+          </tr>
+        `;
+        tabela.innerHTML += row;
+      });
+    }
+  </script>
+</body>
+</html>
